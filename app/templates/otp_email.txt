@@ -1,0 +1,20 @@
+{{APP_NAME}} - Your Login Code
+
+Hi there!
+
+Your one-time login code is:
+
+    {{OTP_CODE}}
+
+Enter this code to sign in to your account.
+
+This code will expire in 10 minutes.
+
+---
+
+Security tip: Never share this code with anyone. {{APP_NAME}} will never ask for your login code via email or phone.
+
+Need help? Reply to this email or contact us at support@your_domain.com
+
+© 2026 {{APP_NAME}}
+{{APP_URL}}
