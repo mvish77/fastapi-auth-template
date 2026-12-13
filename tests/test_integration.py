@@ -8,6 +8,7 @@ Tests cover:
 - Cross-authentication method scenarios
 """
 import pytest
+from datetime import datetime, timezone
 from unittest.mock import patch
 from app.utils.otp_generator import hash_otp_code
 
@@ -88,7 +89,7 @@ class TestAccountLinkingScenarios:
             with patch("app.api.v1.auth.is_google_id_token", side_effect=mock_is_google_id_token):
                 response = client.post(
                     "/api/v1/auth/google",
-                    json={"token": "mock_google_token"}
+                    json={"token": "mock_google_token_" + "a" * 100}
                 )
         
         assert response.status_code == 200
@@ -307,7 +308,7 @@ class TestMultipleAuthMethodsForSameUser:
             with patch("app.api.v1.auth.is_google_id_token", side_effect=mock_is_google_id_token):
                 response = client.post(
                     "/api/v1/auth/google",
-                    json={"token": "mock_google_token"}
+                    json={"token": "mock_google_token_" + "a" * 100}
                 )
         assert response.status_code == 200
         

@@ -30,6 +30,8 @@ async def get_current_user(
         async def get_me(user: AppUser = Depends(get_current_user)):
             return user
     """
+    from uuid import UUID
+    
     # Extract token from request (cookie or header)
     token = await get_token_from_request(request)
     
@@ -40,8 +42,17 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"}
         )
     
-    # Validate token and extract user_id
-    user_id = get_current_user_id(token)
+    # Validate token and extract user_id string
+    user_id_str = get_current_user_id(token)
+    
+    # Convert to UUID
+    try:
+        user_id = UUID(user_id_str)
+    except (ValueError, AttributeError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user identifier"
+        )
     
     # Fetch user from cache or database
     user = await UserCache.get_user(user_id, redis, db)

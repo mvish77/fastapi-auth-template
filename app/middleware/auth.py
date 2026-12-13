@@ -158,7 +158,7 @@ def get_current_user_id(token: str) -> str:
         token: JWT access token
         
     Returns:
-        user_id as string
+        user_id as string (will be converted to UUID by caller)
         
     Raises:
         HTTPException: If token is invalid or expired
@@ -181,7 +181,17 @@ def get_current_user_id(token: str) -> str:
                 detail="Invalid token payload"
             )
         
-        return user_id
+        # Validate user_id is a valid UUID string
+        try:
+            from uuid import UUID
+            UUID(str(user_id))  # Validate UUID format
+        except (ValueError, AttributeError):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid user identifier in token"
+            )
+        
+        return str(user_id)
         
     except ValueError as e:
         if "expired" in str(e).lower():

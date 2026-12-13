@@ -1,7 +1,18 @@
 from uuid import UUID
 from datetime import datetime
 from typing import Annotated, Optional, Union
-from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator, AfterValidator
+
+
+# ============================================================================
+# VALIDATORS
+# ============================================================================
+
+def validate_no_null_bytes(v: str) -> str:
+    """Reject passwords containing null bytes."""
+    if '\x00' in v:
+        raise ValueError('Password cannot contain null bytes')
+    return v
 
 
 # ============================================================================
@@ -14,8 +25,12 @@ OTPCode = Annotated[str, StringConstraints(min_length=6, max_length=6, strip_whi
 # Display name: 2-100 characters, stripped of whitespace
 DisplayName = Annotated[str, StringConstraints(min_length=2, max_length=100, strip_whitespace=True)]
 
-# Password: minimum 6 characters
-Password = Annotated[str, StringConstraints(min_length=6, max_length=128, strip_whitespace=True)]
+# Password: minimum 6 characters, no null bytes
+Password = Annotated[
+    str, 
+    StringConstraints(min_length=6, max_length=128, strip_whitespace=True),
+    AfterValidator(validate_no_null_bytes)
+]
 
 # Refresh token: minimum 20 characters
 RefreshToken = Annotated[str, StringConstraints(min_length=20, strip_whitespace=True)]

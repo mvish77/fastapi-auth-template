@@ -25,6 +25,11 @@ class RefreshToken(Base):
     # Optional: Track device/client info
     device_info = Column(Text, nullable=True)  # User-Agent, IP, etc.
     
+    # Optional: OAuth/agent-specific fields
+    client = Column(String(50), nullable=True)  # 'web', 'mobile', 'agent'
+    oauth_client_id = Column(String(255), nullable=True)
+    oauth_resource = Column(String(255), nullable=True)
+    
     created_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), nullable=False)
     last_used_at = Column(TIMESTAMP(timezone=True), server_default=func.now(), nullable=False)
 

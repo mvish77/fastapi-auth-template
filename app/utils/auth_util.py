@@ -1,5 +1,6 @@
 import jwt
 import hashlib
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
 from app.core.config import settings
@@ -29,7 +30,7 @@ def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta]
 
 
 def create_refresh_token(data: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
-    """Create JWT refresh token."""
+    """Create JWT refresh token with unique JTI to prevent collisions."""
     to_encode = data.copy()
     
     if expires_delta:
@@ -39,7 +40,8 @@ def create_refresh_token(data: Dict[str, Any], expires_delta: Optional[timedelta
     
     to_encode.update({
         "exp": expire,
-        "type": "refresh"
+        "type": "refresh",
+        "jti": str(uuid.uuid4())  # Unique JWT ID to prevent collisions
     })
     
     encoded_jwt = jwt.encode(

@@ -1,4 +1,6 @@
-from pydantic_settings import BaseSettings
+from typing import Any
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -47,9 +49,23 @@ class Settings(BaseSettings):
     # --- Redis (for rate limiting and caching) ---
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    @field_validator("CORS_ALLOWED_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: Any) -> list[str]:
+        """Parse CORS_ALLOWED_ORIGINS from comma-separated string or JSON array."""
+        if isinstance(v, str):
+            # Split comma-separated string and strip whitespace
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        elif isinstance(v, list):
+            # Already a list (from JSON or direct assignment)
+            return v
+        return []
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
 
 
 settings = Settings()

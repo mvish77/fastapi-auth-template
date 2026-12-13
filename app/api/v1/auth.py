@@ -272,6 +272,8 @@ async def login_with_password(
     user = result.scalar_one_or_none()
     
     if not user or not user.password_hash:
+        # Perform dummy bcrypt check to prevent timing attacks
+        verify_password("dummy_password_to_prevent_timing_attack", "$2b$12$dummyhashtopreventtimingattackanalysis0000000000000000000000")
         # Don't reveal if user exists or not (security best practice)
         logger.warning(f"Login attempt for non-existent or non-password user: {email}")
         raise HTTPException(
@@ -784,9 +786,14 @@ async def refresh_access_token(
         )
         
     if token_record.revoked_at is not None:
+        # Normalize timezone if needed (SQLite compatibility)
+        revoked_at = token_record.revoked_at
+        if revoked_at.tzinfo is None:
+            revoked_at = revoked_at.replace(tzinfo=timezone.utc)
+        
         # Check if the token was revoked very recently (grace period of 60 seconds)
         # This handles legitimate concurrent refresh requests from the same client
-        time_since_revoked = datetime.now(timezone.utc) - token_record.revoked_at
+        time_since_revoked = datetime.now(timezone.utc) - revoked_at
         if time_since_revoked > timedelta(seconds=60):
             logger.error(f"🚨 SECURITY ALERT: Token reuse detected! Revoking all sessions for user {token_record.user_id}")
             await db.execute(
@@ -806,17 +813,30 @@ async def refresh_access_token(
                 detail="Token already refreshed. Please use the new session."
             )
     
-    # Check if token is expired
-    if token_record.expires_at < datetime.now(timezone.utc):
+    # Check if token is expired (normalize timezone if needed)
+    expires_at = token_record.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if expires_at < datetime.now(timezone.utc):
         logger.info(f"Expired refresh token used by user {user_id}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session expired. Please login again."
         )
     
-    # Fetch user and check status
+    # Fetch user and check status (convert user_id string to UUID)
+    try:
+        from uuid import UUID
+        user_id_uuid = UUID(str(user_id))
+    except (ValueError, AttributeError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user identifier"
+        )
+    
     result = await db.execute(
-        select(AppUser).where(AppUser.user_id == user_id)
+        select(AppUser).where(AppUser.user_id == user_id_uuid)
     )
     user = result.scalar_one_or_none()
     
